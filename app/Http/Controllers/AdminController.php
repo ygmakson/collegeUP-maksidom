@@ -16,6 +16,69 @@ class AdminController extends Controller
 {
     const TICKET_STATUSES = ['Новое', 'В обработке', 'Ожидает ответа пользователя', 'Решено', 'Закрыто'];
 
+
+    // ---------- краткая статистика платформы ----------
+    public function stats(Request $request)
+    {
+        if (!auth()->check() || auth()->user()->role != 'admin') {
+            abort(403);
+        }
+
+        $period = $request->get('period', 'all');
+        if (!in_array($period, ['month', '3months', '6months', 'year', 'all'])) {
+            $period = 'all';
+        }
+
+        $start = match ($period) {
+            'month' => now()->startOfMonth(),
+            '3months' => now()->startOfMonth()->subMonths(2),
+            '6months' => now()->startOfMonth()->subMonths(5),
+            'year' => now()->startOfYear(),
+            default => null,
+        };
+
+        $users = User::query();
+        $orders = Order::query();
+        $reviews = Review::where('is_hidden', false);
+
+        if ($start) {
+            $users->where('created_at', '>=', $start);
+            $orders->where('created_at', '>=', $start);
+            $reviews->where('created_at', '>=', $start);
+        }
+
+        $stats = [
+            'customers' => (clone $users)->where('role', 'customer')->count(),
+            'executors' => (clone $users)->where('role', 'executor')->count(),
+            'approved' => (clone $users)->where('role', 'executor')->where('moderation', 'Одобрен')->count(),
+            'orders' => (clone $orders)->count(),
+            'open' => (clone $orders)->where('status', 'Открыта')->count(),
+            'active' => (clone $orders)->whereIn('status', ['В работе', 'На проверке'])->count(),
+            'completed' => (clone $orders)->where('status', 'Завершена')->count(),
+            'cancelled' => (clone $orders)->where('status', 'Отменена')->count(),
+            'rating' => (clone $reviews)->avg('rating') ?? 0,
+        ];
+
+        $popularCategories = Category::withCount(['orders' => function ($query) use ($start) {
+            $query->where('status', 'Завершена');
+            if ($start) {
+                $query->where('created_at', '>=', $start);
+            }
+        }])->orderByDesc('orders_count')->take(5)->get();
+
+        $months = $period === 'month' ? 1 : ($period === '3months' ? 3 : ($period === '6months' ? 6 : 12));
+        $monthlyOrders = collect();
+        for ($i = $months - 1; $i >= 0; $i--) {
+            $month = now()->startOfMonth()->subMonths($i);
+            $monthlyOrders->push([
+                'label' => $month->format('m.Y'),
+                'count' => Order::whereBetween('created_at', [$month, $month->copy()->endOfMonth()])->count(),
+            ]);
+        }
+
+        return view('admin.stats', compact('stats', 'popularCategories', 'monthlyOrders', 'period'));
+    }
+
     // ---------- пользователи ----------
     public function users(Request $request)
     {
