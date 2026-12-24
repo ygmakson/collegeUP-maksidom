@@ -38,8 +38,7 @@
 
 <div class="card shadow-sm mb-3"><div class="card-body">
     <h2 class="h6 mb-3">Заявки по месяцам</h2>
-    @php($maxOrders = max(1, $monthlyOrders->max('count')))
-    @foreach($monthlyOrders as $month)
+        @foreach($monthlyOrders as $month)
         <div class="d-flex align-items-center gap-2 mb-2">
             <div class="small text-muted" style="width: 65px">{{ $month['label'] }}</div>
             <div class="progress flex-grow-1" style="height: 18px">
