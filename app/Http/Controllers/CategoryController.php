@@ -103,10 +103,11 @@ class CategoryController extends Controller
         }
         $category = Category::findOrFail($id);
         $hasOrders = Order::where('category_id', $category->id)->exists();
+        $hasExecutors = User::where('category_id', $category->id)->exists();
         $hasServices = ExecutorService::whereHas('service.subcategory', function ($q) use ($category) {
             $q->where('category_id', $category->id);
         })->exists();
-        if ($hasOrders || $hasServices) {
+        if ($hasOrders || $hasServices || $hasExecutors) {
             $category->is_active = false;
             $category->save();
             return redirect()->route('admin.categories')->with('success', 'Есть связанные заявки или услуги — категория деактивирована.');
@@ -195,7 +196,9 @@ class CategoryController extends Controller
             abort(403);
         }
         $service = null;
-        $subcategories = Subcategory::where('is_active', true)->get();
+        $subcategories = Subcategory::where('is_active', true)->whereHas('category', function ($q) {
+            $q->where('is_active', true);
+        })->get();
         return view('admin.service-form', compact('service', 'subcategories'));
     }
 
@@ -209,6 +212,10 @@ class CategoryController extends Controller
             'description' => 'required|max:2000',
             'subcategory_id' => 'required|exists:subcategories,id,is_active,1',
         ]);
+        $subcategory = Subcategory::with('category')->findOrFail($request->subcategory_id);
+        if (!$subcategory->category->is_active) {
+            return back()->withInput()->withErrors(['subcategory_id' => 'Категория неактивна.']);
+        }
         $service = new Service();
         $service->name = $request->name;
         $service->description = $request->description;
@@ -238,6 +245,10 @@ class CategoryController extends Controller
             'description' => 'required|max:2000',
             'subcategory_id' => 'required|exists:subcategories,id',
         ]);
+        $subcategory = Subcategory::with('category')->findOrFail($request->subcategory_id);
+        if (!$subcategory->category->is_active) {
+            return back()->withInput()->withErrors(['subcategory_id' => 'Категория неактивна.']);
+        }
         $service->name = $request->name;
         $service->description = $request->description;
         $service->subcategory_id = $request->subcategory_id;
