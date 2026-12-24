@@ -13,8 +13,11 @@
     <div class="col-12 d-flex gap-2"><button class="btn btn-success">Применить</button><a href="{{ route('work.available') }}" class="btn btn-outline-secondary">Сброс</a></div>
 </div></div></form>
 @forelse($orders as $o)
-    <div class="card shadow-sm mb-2"><div class="card-body d-flex flex-wrap justify-content-between gap-2">
-        <div><a class="fw-semibold" href="{{ route('work.available.show', $o) }}">{{ $o->title }}</a>
+    <div class="card shadow-sm mb-2"><div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+        @if($firstPhoto = ((json_decode($o->photos ?? '[]', true) ?? [])[0] ?? null))
+            <img src="{{ asset('storage/' . $firstPhoto) }}" class="rounded" style="width: 110px; height: 80px; object-fit: cover;" alt="Фото заявки">
+        @endif
+        <div class="flex-grow-1"><a class="fw-semibold" href="{{ route('work.available.show', $o) }}">{{ $o->title }}</a>
             <div class="small text-muted">{{ $o->category->name }} / {{ $o->subcategory->name }} · {{ $o->city }} · {{ $o->created_at->format('d.m.Y') }}</div></div>
         <div class="fw-bold">{{ number_format($o->budget_min, 0, ',', ' ') }}–{{ number_format($o->budget_max, 0, ',', ' ') }} ₽</div>
     </div></div>
