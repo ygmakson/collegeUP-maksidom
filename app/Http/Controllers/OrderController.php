@@ -184,11 +184,17 @@ class OrderController extends Controller
             return back()->withInput()->withErrors(['subcategory_id' => 'Подкатегория не относится к категории.']);
         }
 
-        $photos = json_decode($order->photos ?? '[]', true);
-        if ($request->remove) {   // удаление отмеченных фото
+        $photos = json_decode($order->photos ?? '[]', true) ?: [];
+        $request->validate([
+            'remove' => 'nullable|array',
+            'remove.*' => 'string',
+        ]);
+        if ($request->remove) {
             foreach ($request->remove as $path) {
-                $photos = array_values(array_diff($photos, [$path]));
-                Storage::disk('public')->delete($path);
+                if (in_array($path, $photos, true)) {
+                    $photos = array_values(array_diff($photos, [$path]));
+                    Storage::disk('public')->delete($path);
+                }
             }
         }
         if ($request->hasFile('photos')) {
