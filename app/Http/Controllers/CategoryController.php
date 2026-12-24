@@ -207,7 +207,7 @@ class CategoryController extends Controller
         $request->validate([
             'name' => 'required|max:255',
             'description' => 'required|max:2000',
-            'subcategory_id' => 'required|exists:subcategories,id',
+            'subcategory_id' => 'required|exists:subcategories,id,is_active,1',
         ]);
         $service = new Service();
         $service->name = $request->name;
