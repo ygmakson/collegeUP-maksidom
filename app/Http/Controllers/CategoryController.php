@@ -131,6 +131,9 @@ class CategoryController extends Controller
             'name' => 'required|max:255',
             'description' => 'nullable|max:2000',
         ]);
+        if (!$category->is_active) {
+            return back()->withInput()->withErrors(['name' => 'Нельзя добавлять подкатегорию в неактивную категорию.']);
+        }
         $sub = new Subcategory();
         $sub->category_id = $category->id;
         $sub->name = $request->name;
@@ -230,7 +233,9 @@ class CategoryController extends Controller
             abort(403);
         }
         $service = Service::findOrFail($id);
-        $subcategories = Subcategory::all();
+        $subcategories = Subcategory::where('is_active', true)->whereHas('category', function ($q) {
+            $q->where('is_active', true);
+        })->get();
         return view('admin.service-form', compact('service', 'subcategories'));
     }
 
@@ -243,7 +248,7 @@ class CategoryController extends Controller
         $request->validate([
             'name' => 'required|max:255',
             'description' => 'required|max:2000',
-            'subcategory_id' => 'required|exists:subcategories,id',
+            'subcategory_id' => 'required|exists:subcategories,id,is_active,1',
         ]);
         $subcategory = Subcategory::with('category')->findOrFail($request->subcategory_id);
         if (!$subcategory->category->is_active) {
