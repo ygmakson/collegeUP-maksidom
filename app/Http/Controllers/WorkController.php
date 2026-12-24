@@ -29,7 +29,9 @@ class WorkController extends Controller
         if (!auth()->check() || auth()->user()->role != 'executor') {
             abort(403);
         }
-        $orders = Order::where('status', 'Открыта')->where('is_blocked', false);
+        $serviceIds = ExecutorService::where('user_id', auth()->id())->pluck('service_id');
+        $subcategoryIds = Service::whereIn('id', $serviceIds)->pluck('subcategory_id')->unique();
+        $orders = Order::where('status', 'Открыта')->where('is_blocked', false)->whereIn('subcategory_id', $subcategoryIds);
         if ($request->filled('category_id')) {
             $orders->where('category_id', $request->category_id);
         }
@@ -66,6 +68,9 @@ class WorkController extends Controller
         $order = Order::findOrFail($id);
         $myOffers = Offer::where('order_id', $order->id)->where('user_id', $user->id)->get();
         $isOpen = $order->status == 'Открыта' && !$order->is_blocked;
+        if ($isOpen && !$this->fits($order) && $myOffers->isEmpty() && $order->executor_id != $user->id) {
+            abort(404);
+        }
         if (!$isOpen && $myOffers->isEmpty() && $order->executor_id != $user->id) {
             abort(404);
         }
