@@ -9,6 +9,7 @@ use App\Models\OrderHistory;
 use App\Models\Review;
 use App\Models\Stage;
 use App\Models\Subcategory;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
