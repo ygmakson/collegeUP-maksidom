@@ -37,11 +37,15 @@ class PageController extends Controller
     // каталог видов услуг с фильтрами
     public function services(Request $request)
     {
-        $services = Service::where('is_active', true)->whereHas('subcategory', function ($q) {
-            $q->where('is_active', true)->whereHas('category', function ($category) {
-                $category->where('is_active', true);
+        $services = Service::where('is_active', true)
+            ->whereHas('subcategory', function ($q) {
+                $q->where('is_active', true)->whereHas('category', function ($category) {
+                    $category->where('is_active', true);
+                });
+            })
+            ->whereHas('executorServices.user', function ($user) {
+                $user->where('moderation', 'Одобрен')->where('is_blocked', false);
             });
-        });
 
         if ($request->filled('q')) {
             $word = $request->q;
