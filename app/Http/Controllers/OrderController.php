@@ -229,6 +229,9 @@ class OrderController extends Controller
         if ($order->customer_id != auth()->id() || $order->status != 'Открыта') {
             abort(403);
         }
+        if (!Offer::where('order_id', $order->id)->where('status', 'Ожидает рассмотрения')->exists()) {
+            return back()->withErrors(['offer' => 'Сначала дождитесь хотя бы одного предложения.']);
+        }
         self::setStatus($order, 'Выбор исполнителя');
         return back()->with('success', 'Заявка переведена в статус «Выбор исполнителя».');
     }
@@ -269,6 +272,9 @@ class OrderController extends Controller
             $order = Order::where('id', $order->id)->lockForUpdate()->first();
             $offer = Offer::where('id', $offer->id)->lockForUpdate()->first();
             if (!in_array($order->status, ['Открыта', 'Выбор исполнителя']) || $order->is_blocked || $offer->status != 'Ожидает рассмотрения') {
+                return false;
+            }
+            if (!User::where('id', $offer->user_id)->where('role', 'executor')->where('moderation', 'Одобрен')->where('is_blocked', false)->exists()) {
                 return false;
             }
             // остальные предложения отклоняем
