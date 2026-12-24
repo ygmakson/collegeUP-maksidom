@@ -55,7 +55,8 @@ class OrderController extends Controller
         $categories = Category::where('is_active', true)->get();
         $subcategories = Subcategory::where('is_active', true)->get();
         $order = null;
-        return view('customer.order-form', compact('categories', 'subcategories', 'order'));
+        $formValues = fn ($f) => old($f, '');
+        return view('customer.order-form', compact('categories', 'subcategories', 'order', 'formValues'));
     }
 
     public function store(Request $request)
@@ -147,7 +148,8 @@ class OrderController extends Controller
         }
         $categories = Category::where('is_active', true)->get();
         $subcategories = Subcategory::where('is_active', true)->get();
-        return view('customer.order-form', compact('categories', 'subcategories', 'order'));
+        $formValues = fn ($f) => old($f, $order ? (in_array($f, ['start_date', 'end_date']) ? date('Y-m-d', strtotime($order->$f)) : $order->$f) : '');
+        return view('customer.order-form', compact('categories', 'subcategories', 'order', 'formValues'));
     }
 
     public function update(Request $request, $id)
