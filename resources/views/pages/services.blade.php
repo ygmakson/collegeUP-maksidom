@@ -20,7 +20,7 @@
             <div class="col-md-6 col-lg-4">
                 <div class="card h-100 shadow-sm">
                     <div class="ratio ratio-16x9 bg-light">
-                        @if($s->display_photo)<img src="{{ asset('storage/' . $photo) }}" class="card-img-top object-fit-cover" alt="">
+                        @if($s->display_photo)<img src="{{ asset('storage/' . $s->display_photo) }}" class="card-img-top object-fit-cover" alt="">
                         @else<div class="d-flex align-items-center justify-content-center text-muted">Нет фото</div>@endif
                     </div>
                     <div class="card-body d-flex flex-column">
@@ -28,8 +28,8 @@
                         <h2 class="h6"><a href="{{ route('service', $s) }}" class="text-decoration-none">{{ $s->name }}</a></h2>
                         <p class="small text-muted flex-grow-1">{{ \Illuminate\Support\Str::limit($s->description, 90) }}</p>
                         <div class="d-flex justify-content-between small">
-                            <b>{{ $s->available_offers->min('price') ? 'от ' . number_format($offers->min('price'), 0, ',', ' ') . ' ₽' : 'цена не указана' }}</b>
-                            <span>Исполнителей: {{ $offers->count() }}</span>
+                            <b>{{ $s->available_offers->min('price') ? 'от ' . number_format($s->available_offers->min('price'), 0, ',', ' ') . ' ₽' : 'цена не указана' }}</b>
+                            <span>Исполнителей: {{ $s->available_offers->count() }}</span>
                         </div>
                     </div>
                 </div>
