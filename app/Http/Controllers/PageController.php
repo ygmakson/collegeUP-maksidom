@@ -71,6 +71,12 @@ class PageController extends Controller
         }
 
         $services = $services->orderBy('name')->paginate(9)->withQueryString();
+        $services->getCollection()->transform(function ($service) {
+            $offers = $service->executorServices->filter(fn ($offer) => $offer->user->moderation == 'Одобрен' && !$offer->user->is_blocked);
+            $service->setAttribute('available_offers', $offers);
+            $service->setAttribute('display_photo', optional($offers->whereNotNull('photo')->first())->photo);
+            return $service;
+        });
         $categories = Category::where('is_active', true)->get();
         $subcategories = Subcategory::where('is_active', true)->get();
 
@@ -127,7 +133,11 @@ class PageController extends Controller
 
     public function how()
     {
-        return view('pages.how');
+        $blocks = [
+            ['Заказчик', 'success', [['👤','Регистрация','Выберите тип «Заказчик» и заполните форму.'],['📝','Заявка','Опишите работы, срок, бюджет, добавьте фото.'],['💬','Предложения','Исполнители присылают цену и сроки.'],['👷','Выбор','Примите одно из предложений.'],['📋','Этапы','Подтверждайте этапы или возвращайте на доработку.'],['✅','Приёмка','Подтвердите завершение заказа.'],['⭐','Отзыв','Оцените исполнителя от 1 до 5.']]],
+            ['Исполнитель', 'primary', [['👷','Регистрация','Выберите тип «Исполнитель», город и категорию.'],['💻','Профиль','Описание, контакты, фото, портфолио.'],['🛡','Модерация','Отправьте профиль на проверку администратору.'],['💼','Услуги','Добавьте услуги из справочника с ценой.'],['📨','Отклик','Отправляйте предложения по подходящим заявкам.'],['🔨','Этапы','Создавайте этапы и отправляйте на проверку.'],['📤','Сдача','Отправьте заказ на итоговую проверку.']]],
+        ];
+        return view('pages.how', compact('blocks'));
     }
 
     public function contacts()
