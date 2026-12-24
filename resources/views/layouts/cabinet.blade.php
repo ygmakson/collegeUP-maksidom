@@ -22,7 +22,12 @@
                 @foreach($menu as [$name, $title])
                     <a class="list-group-item list-group-item-action {{ request()->url() === route($name) ? 'active bg-success border-success' : '' }}" href="{{ route($name) }}">
                         {{ $title }}
-                        @if($name === 'notices.index')@php $unread = \App\Models\Notice::where('user_id', auth()->id())->whereNull('read_at')->count(); @endphp@if($unread > 0)<span class="badge text-bg-danger float-end">{{ $unread }}</span>@endif@endif
+                        @if($name === 'notices.index')
+                            @php $unread = \App\Models\Notice::where('user_id', auth()->id())->whereNull('read_at')->count(); @endphp
+                            @if($unread > 0)
+                                <span class="badge text-bg-danger float-end">{{ $unread }}</span>
+                            @endif
+                        @endif
                     </a>
                 @endforeach
             </div>
