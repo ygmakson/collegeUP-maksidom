@@ -109,9 +109,14 @@ class PageController extends Controller
         if ($request->filled('rating')) {
             $executors->whereRaw('(select avg(rating) from reviews where reviews.executor_id = users.id and reviews.is_hidden = 0) >= ?', [$request->rating]);
         }
-        if ($request->filled('max_price')) {
+        if ($request->filled('min_price') || $request->filled('max_price')) {
             $executors->whereHas('executorServices', function ($q) use ($request) {
-                $q->where('price', '<=', $request->max_price);
+                if ($request->filled('min_price')) {
+                    $q->where('price', '>=', $request->min_price);
+                }
+                if ($request->filled('max_price')) {
+                    $q->where('price', '<=', $request->max_price);
+                }
             });
         }
 
