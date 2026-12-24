@@ -9,6 +9,7 @@
         <div class="col-md-3"><input name="city" class="form-control" placeholder="Город" value="{{ request('city') }}"></div>
         <div class="col-md-2"><select name="rating" class="form-select"><option value="">Любой рейтинг</option>
             @foreach([5, 4, 3, 2] as $r)<option value="{{ $r }}" @selected(request('rating') == $r)>от {{ $r }}</option>@endforeach</select></div>
+        <div class="col-md-2"><input type="number" name="min_price" class="form-control" placeholder="Цена от" value="{{ request('min_price') }}"></div>
         <div class="col-md-2"><input type="number" name="max_price" class="form-control" placeholder="Цена до" value="{{ request('max_price') }}"></div>
         <div class="col-md-2 d-flex gap-2"><button class="btn btn-success flex-fill">Найти</button><a href="{{ route('executors') }}" class="btn btn-outline-secondary">✕</a></div>
     </div></div></form>
