@@ -26,7 +26,7 @@ class AppServiceProvider extends ServiceProvider
             $user = auth()->user();
             $role = $user->role;
             if ($role === 'admin') {
-                $cabinetMenu = [['admin.users', 'Пользователи'], ['admin.executors', 'Модерация исполнителей'],
+                $cabinetMenu = [['admin.users', 'Пользователи'], ['admin.stats', 'Статистика'], ['admin.executors', 'Модерация исполнителей'],
                     ['admin.orders', 'Заявки'], ['admin.reviews', 'Отзывы'], ['admin.tickets', 'Обращения'], ['admin.contacts', 'Сообщения с сайта'],
                     ['admin.categories', 'Категории'], ['admin.services', 'Виды услуг']];
             } elseif ($role === 'executor') {
