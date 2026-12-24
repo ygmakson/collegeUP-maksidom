@@ -7,6 +7,7 @@ use App\Models\ExecutorService;
 use App\Models\Order;
 use App\Models\Service;
 use App\Models\Subcategory;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
