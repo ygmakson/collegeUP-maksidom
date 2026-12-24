@@ -179,6 +179,9 @@ class AdminController extends Controller
             abort(403);
         }
         $user = User::findOrFail($id);
+        if ($user->role == 'admin') {
+            abort(403);
+        }
         $user->is_blocked = false;
         $user->block_reason = null;
         $user->save();
