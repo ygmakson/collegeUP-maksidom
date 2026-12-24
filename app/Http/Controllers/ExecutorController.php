@@ -177,7 +177,11 @@ class ExecutorController extends Controller
         if ($item->user_id != auth()->id()) {
             abort(403);
         }
-        $list = Service::where('is_active', true)->orderBy('name')->get();
+        $list = Service::where('is_active', true)->whereHas('subcategory', function ($q) {
+            $q->where('is_active', true)->whereHas('category', function ($category) {
+                $category->where('is_active', true);
+            });
+        })->orderBy('name')->get();
         $units = self::UNITS;
         return view('executor.service-form', compact('item', 'list', 'units'));
     }
