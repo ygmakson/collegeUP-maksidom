@@ -263,7 +263,30 @@ class CategoryController extends Controller
         return redirect()->route('admin.services')->with('success', 'Вид услуги обновлён.');
     }
 
-    // виды услуг не удаляем, только включаем/выключаем
+    // Удаление вида услуги вместе с предложениями исполнителей, которые на него ссылаются.
+    public function serviceDestroy($id)
+    {
+        if (!auth()->check() || auth()->user()->role != 'admin') {
+            abort(403);
+        }
+
+        $service = Service::with('executorServices')->findOrFail($id);
+
+        // Внешний ключ executor_services.service_id запрещает удалить запись каталога,
+        // пока на неё ссылаются предложения исполнителей. Удаляем их явно.
+        foreach ($service->executorServices as $executorService) {
+            if ($executorService->photo) {
+                Storage::disk('public')->delete($executorService->photo);
+            }
+            $executorService->delete();
+        }
+
+        $service->delete();
+
+        return redirect()->route('admin.services')
+            ->with('success', 'Вид услуги и связанные предложения исполнителей удалены.');
+    }
+
     public function serviceToggle($id)
     {
         if (!auth()->check() || auth()->user()->role != 'admin') {

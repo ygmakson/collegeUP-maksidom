@@ -17,70 +17,6 @@ class AdminController extends Controller
     const TICKET_STATUSES = ['Новое', 'В обработке', 'Ожидает ответа пользователя', 'Решено', 'Закрыто'];
 
 
-    // ---------- краткая статистика платформы ----------
-    public function stats(Request $request)
-    {
-        if (!auth()->check() || auth()->user()->role != 'admin') {
-            abort(403);
-        }
-
-        $period = $request->get('period', 'all');
-        if (!in_array($period, ['month', '3months', '6months', 'year', 'all'])) {
-            $period = 'all';
-        }
-
-        $start = match ($period) {
-            'month' => now()->startOfMonth(),
-            '3months' => now()->startOfMonth()->subMonths(2),
-            '6months' => now()->startOfMonth()->subMonths(5),
-            'year' => now()->startOfYear(),
-            default => null,
-        };
-
-        $users = User::query();
-        $orders = Order::query();
-        $reviews = Review::where('is_hidden', false);
-
-        if ($start) {
-            $users->where('created_at', '>=', $start);
-            $orders->where('created_at', '>=', $start);
-            $reviews->where('created_at', '>=', $start);
-        }
-
-        $stats = [
-            'customers' => (clone $users)->where('role', 'customer')->count(),
-            'executors' => (clone $users)->where('role', 'executor')->count(),
-            'approved' => (clone $users)->where('role', 'executor')->where('moderation', 'Одобрен')->count(),
-            'orders' => (clone $orders)->count(),
-            'open' => (clone $orders)->where('status', 'Открыта')->count(),
-            'active' => (clone $orders)->whereIn('status', ['В работе', 'На проверке'])->count(),
-            'completed' => (clone $orders)->where('status', 'Завершена')->count(),
-            'cancelled' => (clone $orders)->where('status', 'Отменена')->count(),
-            'rating' => (clone $reviews)->avg('rating') ?? 0,
-        ];
-
-        $popularCategories = Category::withCount(['orders' => function ($query) use ($start) {
-            $query->where('status', 'Завершена');
-            if ($start) {
-                $query->where('created_at', '>=', $start);
-            }
-        }])->orderByDesc('orders_count')->take(5)->get();
-
-        $months = $period === 'month' ? 1 : ($period === '3months' ? 3 : ($period === '6months' ? 6 : 12));
-        $monthlyOrders = collect();
-        for ($i = $months - 1; $i >= 0; $i--) {
-            $month = now()->startOfMonth()->subMonths($i);
-            $monthlyOrders->push([
-                'label' => $month->format('m.Y'),
-                'count' => Order::whereBetween('created_at', [$month, $month->copy()->endOfMonth()])->count(),
-            ]);
-        }
-
-        $maxOrders = max(1, $monthlyOrders->max('count'));
-
-        return view('admin.stats', compact('stats', 'popularCategories', 'monthlyOrders', 'period', 'maxOrders'));
-    }
-
     // ---------- пользователи ----------
     public function users(Request $request)
     {
@@ -169,7 +105,6 @@ class AdminController extends Controller
         $user->is_blocked = true;
         $user->block_reason = $request->reason;
         $user->save();
-        NoticeController::send($user->id, 'Ваш аккаунт заблокирован. Причина: ' . $request->reason);
         return back()->with('success', 'Пользователь заблокирован.');
     }
 
@@ -185,7 +120,6 @@ class AdminController extends Controller
         $user->is_blocked = false;
         $user->block_reason = null;
         $user->save();
-        NoticeController::send($user->id, 'Ваш аккаунт разблокирован.');
         return back()->with('success', 'Пользователь разблокирован.');
     }
 
@@ -230,7 +164,6 @@ class AdminController extends Controller
         $user->moderation = 'Одобрен';
         $user->reject_reason = null;
         $user->save();
-        NoticeController::send($user->id, 'Ваш профиль одобрен. Можно отправлять предложения!', route('executor.profile'));
         return back()->with('success', 'Профиль одобрен.');
     }
 
@@ -247,7 +180,6 @@ class AdminController extends Controller
         $user->moderation = 'Отклонён';
         $user->reject_reason = $request->reason;
         $user->save();
-        NoticeController::send($user->id, 'Профиль отклонён: ' . $request->reason . '. Исправьте и отправьте повторно.', route('executor.profile'));
         return back()->with('success', 'Профиль отклонён.');
     }
 
@@ -264,7 +196,6 @@ class AdminController extends Controller
         $user->moderation = 'Заблокирован';
         $user->reject_reason = $request->reason;
         $user->save();
-        NoticeController::send($user->id, 'Ваша деятельность приостановлена: ' . $request->reason, route('executor.profile'));
         return back()->with('success', 'Деятельность приостановлена.');
     }
 
@@ -280,7 +211,6 @@ class AdminController extends Controller
         $user->moderation = 'Одобрен';
         $user->reject_reason = null;
         $user->save();
-        NoticeController::send($user->id, 'Ваша деятельность возобновлена.', route('executor.profile'));
         return back()->with('success', 'Деятельность возобновлена.');
     }
 
@@ -337,7 +267,6 @@ class AdminController extends Controller
         $order->is_blocked = true;
         $order->block_reason = $request->reason;
         $order->save();
-        NoticeController::send($order->customer_id, 'Заявка «' . $order->title . '» заблокирована: ' . $request->reason, route('orders.show', $order->id));
         return back()->with('success', 'Заявка заблокирована.');
     }
 
@@ -350,7 +279,6 @@ class AdminController extends Controller
         $order->is_blocked = false;
         $order->block_reason = null;
         $order->save();
-        NoticeController::send($order->customer_id, 'Заявка «' . $order->title . '» разблокирована.', route('orders.show', $order->id));
         return back()->with('success', 'Заявка разблокирована.');
     }
 
@@ -388,7 +316,6 @@ class AdminController extends Controller
         $review->is_hidden = true;
         $review->hidden_reason = $request->reason;
         $review->save();
-        NoticeController::send($review->customer_id, 'Ваш отзыв скрыт модератором: ' . $request->reason);
         return back()->with('success', 'Отзыв скрыт.');
     }
 
@@ -446,12 +373,10 @@ class AdminController extends Controller
             $message->is_admin = true;
             $message->body = $request->body;
             $message->save();
-            NoticeController::send($ticket->user_id, 'Ответ администратора по обращению «' . $ticket->subject . '».', route('tickets.show', $ticket->id));
         }
         if ($request->status != $ticket->status) {
             $ticket->status = $request->status;
             $ticket->save();
-            NoticeController::send($ticket->user_id, 'Статус обращения «' . $ticket->subject . '»: ' . $request->status, route('tickets.show', $ticket->id));
         }
         return back()->with('success', 'Сохранено.');
     }

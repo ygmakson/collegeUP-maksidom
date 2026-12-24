@@ -74,7 +74,6 @@ class ExecutorController extends Controller
         $user->moderation = 'На модерации';
         $user->reject_reason = null;
         $user->save();
-        NoticeController::sendAdmins('Исполнитель ' . $user->fio . ' отправил профиль на модерацию.', route('admin.executors.show', $user->id));
         return back()->with('success', 'Профиль отправлен на модерацию.');
     }
 

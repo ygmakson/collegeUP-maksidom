@@ -139,7 +139,6 @@ class WorkController extends Controller
             $offer->status = 'Ожидает рассмотрения';
             $offer->save();
 
-            NoticeController::send($order->customer_id, 'Новое предложение по заявке «' . $order->title . '».', route('orders.show', $order->id));
             return null;
         });
 
@@ -189,7 +188,6 @@ class WorkController extends Controller
         $offer->comment = $request->comment;
         $offer->save();
 
-        NoticeController::send($offer->order->customer_id, 'Исполнитель изменил предложение по заявке «' . $offer->order->title . '».', route('orders.show', $offer->order_id));
         return redirect()->route('work.available.show', $offer->order_id)->with('success', 'Предложение обновлено.');
     }
 
@@ -261,7 +259,6 @@ class WorkController extends Controller
         $stage->status = 'Запланирован';
         $stage->save();
 
-        NoticeController::send($order->customer_id, 'Создан этап «' . $stage->title . '» по заказу «' . $order->title . '».', route('orders.show', $order->id));
         return back()->with('success', 'Этап добавлен.');
     }
 
@@ -303,7 +300,6 @@ class WorkController extends Controller
         $stage->save();
 
         if ($dateChanged) {
-            NoticeController::send($order->customer_id, 'Изменены сроки этапа «' . $stage->title . '».', route('orders.show', $order->id));
         }
         return back()->with('success', 'Этап обновлён.');
     }
@@ -344,7 +340,6 @@ class WorkController extends Controller
         $stage->status = 'На проверке';
         $stage->save();
 
-        NoticeController::send($order->customer_id, 'Этап «' . $stage->title . '» отправлен на проверку.', route('orders.show', $order->id));
         return back()->with('success', 'Этап отправлен на проверку.');
     }
 
@@ -369,7 +364,6 @@ class WorkController extends Controller
             return back()->withErrors(['order' => 'Сумма этапов (' . $stages->sum('price') . ' ₽) должна равняться стоимости заказа (' . $order->price . ' ₽).']);
         }
         OrderController::setStatus($order, 'На проверке', 'Исполнитель отправил заказ на проверку');
-        NoticeController::send($order->customer_id, 'Заказ «' . $order->title . '» отправлен на итоговую проверку.', route('orders.show', $order->id));
         return back()->with('success', 'Заказ отправлен на проверку.');
     }
 

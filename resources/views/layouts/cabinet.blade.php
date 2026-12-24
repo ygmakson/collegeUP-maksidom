@@ -7,11 +7,6 @@
                 @foreach($cabinetMenu as [$name, $title])
                     <a class="list-group-item list-group-item-action {{ request()->url() === route($name) ? 'active bg-success border-success' : '' }}" href="{{ route($name) }}">
                         {{ $title }}
-                        @if($name === 'notices.index')
-                            @if($unreadNotices > 0)
-                                <span class="badge text-bg-danger float-end">{{ $unreadNotices }}</span>
-                            @endif
-                        @endif
                     </a>
                 @endforeach
             </div>

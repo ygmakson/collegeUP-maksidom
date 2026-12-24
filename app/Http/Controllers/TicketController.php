@@ -58,7 +58,6 @@ class TicketController extends Controller
         $ticket->status = 'Новое';
         $ticket->save();
 
-        NoticeController::sendAdmins('Новое обращение: ' . $ticket->subject, route('admin.tickets.show', $ticket->id));
         return redirect()->route('tickets.show', $ticket->id)->with('success', 'Обращение создано.');
     }
 
@@ -98,7 +97,6 @@ class TicketController extends Controller
         $ticket->status = 'В обработке';
         $ticket->save();
 
-        NoticeController::sendAdmins('Новый ответ по обращению: ' . $ticket->subject, route('admin.tickets.show', $ticket->id));
         return back()->with('success', 'Сообщение отправлено.');
     }
 }

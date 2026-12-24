@@ -3,7 +3,6 @@
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ExecutorController;
-use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\TicketController;
@@ -33,9 +32,6 @@ Route::get('/cabinet', [UserController::class, 'cabinet'])->name('cabinet');
 Route::get('/profile', [UserController::class, 'profile'])->name('profile');
 Route::put('/profile', [UserController::class, 'profileUpdate'])->name('profile.update');
 
-Route::get('/notices', [NoticeController::class, 'index'])->name('notices.index');
-Route::post('/notices/read-all', [NoticeController::class, 'readAll'])->name('notices.readAll');
-Route::get('/notices/{id}/read', [NoticeController::class, 'read'])->name('notices.read');
 
 Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
 Route::get('/tickets/create', [TicketController::class, 'create'])->name('tickets.create');
@@ -92,7 +88,6 @@ Route::post('/executor/orders/{id}/send', [WorkController::class, 'orderSend'])-
 
 // ---------- Администратор (/admin) ----------
 Route::get('/admin', [AdminController::class, 'users']); // /admin открывает список пользователей
-Route::get('/admin/stats', [AdminController::class, 'stats'])->name('admin.stats');
 
 Route::get('/admin/users', [AdminController::class, 'users'])->name('admin.users');
 Route::get('/admin/users/{id}', [AdminController::class, 'userShow'])->name('admin.users.show');
@@ -141,3 +136,4 @@ Route::post('/admin/services', [CategoryController::class, 'serviceStore'])->nam
 Route::get('/admin/services/{id}/edit', [CategoryController::class, 'serviceEdit'])->name('admin.services.edit');
 Route::put('/admin/services/{id}', [CategoryController::class, 'serviceUpdate'])->name('admin.services.update');
 Route::post('/admin/services/{id}/toggle', [CategoryController::class, 'serviceToggle'])->name('admin.services.toggle');
+Route::delete('/admin/services/{id}', [CategoryController::class, 'serviceDestroy'])->name('admin.services.destroy');

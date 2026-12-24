@@ -251,7 +251,6 @@ class OrderController extends Controller
         foreach ($waiting as $offer) {
             $offer->status = 'Отклонено';
             $offer->save();
-            NoticeController::send($offer->user_id, 'Заявка «' . $order->title . '» отменена заказчиком.');
         }
         self::setStatus($order, 'Отменена', 'Отменена заказчиком');
         return redirect()->route('orders.index')->with('success', 'Заявка отменена.');
@@ -283,7 +282,6 @@ class OrderController extends Controller
             foreach ($others as $other) {
                 $other->status = 'Отклонено';
                 $other->save();
-                NoticeController::send($other->user_id, 'Ваше предложение по заявке «' . $order->title . '» отклонено.');
             }
 
             $offer->status = 'Принято';
@@ -292,7 +290,6 @@ class OrderController extends Controller
             $order->executor_id = $offer->user_id;
             $order->price = $offer->price;
             self::setStatus($order, 'В работе', 'Принято предложение исполнителя');
-            NoticeController::send($offer->user_id, 'Ваше предложение по заявке «' . $order->title . '» принято!', route('work.show', $order->id));
             return true;
         });
 
@@ -316,7 +313,6 @@ class OrderController extends Controller
         $stage->status = 'Выполнен';
         $stage->real_date = now();
         $stage->save();
-        NoticeController::send($order->executor_id, 'Этап «' . $stage->title . '» подтверждён.', route('work.show', $order->id));
         return back()->with('success', 'Этап подтверждён.');
     }
 
@@ -334,7 +330,6 @@ class OrderController extends Controller
         $stage->status = 'На доработке';
         $stage->rework_reason = $request->reason;
         $stage->save();
-        NoticeController::send($order->executor_id, 'Этап «' . $stage->title . '» возвращён на доработку: ' . $request->reason, route('work.show', $order->id));
         return back()->with('success', 'Этап возвращён на доработку.');
     }
 
@@ -349,7 +344,6 @@ class OrderController extends Controller
             abort(403);
         }
         self::setStatus($order, 'Завершена', 'Заказчик подтвердил завершение');
-        NoticeController::send($order->executor_id, 'Заказ «' . $order->title . '» завершён.', route('work.show', $order->id));
         return back()->with('success', 'Заказ завершён. Можно оставить отзыв.');
     }
 
@@ -364,7 +358,6 @@ class OrderController extends Controller
         }
         $request->validate(['reason' => 'required|max:500'], ['reason.required' => 'Укажите причину.']);
         self::setStatus($order, 'В работе', 'Возврат на доработку: ' . $request->reason);
-        NoticeController::send($order->executor_id, 'Заказ «' . $order->title . '» возвращён на доработку: ' . $request->reason, route('work.show', $order->id));
         return back()->with('success', 'Заказ возвращён исполнителю.');
     }
 
@@ -394,7 +387,6 @@ class OrderController extends Controller
         $review->comment = $request->comment;
         $review->save();
 
-        NoticeController::send($order->executor_id, 'Вы получили новый отзыв.', route('executor.reviews'));
         return back()->with('success', 'Спасибо за отзыв!');
     }
 }
