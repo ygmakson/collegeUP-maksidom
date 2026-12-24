@@ -1,11 +1,11 @@
 @extends('layouts.cabinet')
 @section('title', 'Заявка')
 @section('cabinet')
-@php $v = fn ($f) => old($f, $order ? (in_array($f, ['start_date', 'end_date']) ? date('Y-m-d', strtotime($order->$f)) : $order->$f) : ''); @endphp
+
 <h1 class="h4 mb-3">{{ $order ? 'Редактирование заявки' : 'Создание заявки' }}</h1>
 <form method="post" enctype="multipart/form-data" class="card shadow-sm" action="{{ $order ? route('orders.update', $order) : route('orders.store') }}"><div class="card-body">
     @csrf @if($order) @method('PUT') @endif
-    <div class="mb-3"><label class="form-label">Название заявки</label><input name="title" class="form-control" value="{{ $v('title') }}" required></div>
+    <div class="mb-3"><label class="form-label">Название заявки</label><input name="title" class="form-control" value="{{ $formValues('title') }}" required></div>
     <div class="row">
         <div class="col-md-6 mb-3"><label class="form-label">Категория</label>
             <select name="category_id" id="cat" class="form-select" required><option value="">— выберите —</option>
