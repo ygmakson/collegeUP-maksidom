@@ -11,80 +11,10 @@ use App\Models\TicketMessage;
 use App\Models\User;
 use Illuminate\Http\Request;
 
-// Администратор: статистика, пользователи, модерация, заявки, отзывы, обращения, сообщения
+// Администратор: пользователи, модерация, заявки, отзывы, обращения, сообщения
 class AdminController extends Controller
 {
-    const PERIODS = ['all' => 'Весь период', 'month' => 'Текущий месяц', '3m' => 'Последние 3 месяца',
-        '6m' => 'Последние 6 месяцев', 'year' => 'Текущий год'];
     const TICKET_STATUSES = ['Новое', 'В обработке', 'Ожидает ответа пользователя', 'Решено', 'Закрыто'];
-
-    // ---------- статистика ----------
-    public function dashboard(Request $request)
-    {
-        if (!auth()->check() || auth()->user()->role != 'admin') {
-            abort(403);
-        }
-        $period = array_key_exists($request->period, self::PERIODS) ? $request->period : 'all';
-        $from = null;
-        if ($period == 'month') {
-            $from = now()->startOfMonth();
-        } elseif ($period == '3m') {
-            $from = now()->subMonths(3);
-        } elseif ($period == '6m') {
-            $from = now()->subMonths(6);
-        } elseif ($period == 'year') {
-            $from = now()->startOfYear();
-        }
-
-        $customers = User::where('role', 'customer');
-        $executors = User::where('role', 'executor');
-        $approved = User::where('role', 'executor')->where('moderation', 'Одобрен');
-        $orders = Order::query();
-        $reviews = Review::where('is_hidden', false);
-        if ($from) {
-            $customers->where('created_at', '>=', $from);
-            $executors->where('created_at', '>=', $from);
-            $approved->where('created_at', '>=', $from);
-            $orders->where('created_at', '>=', $from);
-            $reviews->where('created_at', '>=', $from);
-        }
-
-        $byStatus = $orders->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
-        $avg = $reviews->avg('rating');
-
-        $stats = [
-            'Заказчиков' => $customers->count(),
-            'Исполнителей' => $executors->count(),
-            'Исполнителей прошли модерацию' => $approved->count(),
-            'Создано заявок' => $byStatus->sum(),
-            'Открытых заявок' => $byStatus['Открыта'] ?? 0,
-            'Активных заказов' => ($byStatus['В работе'] ?? 0) + ($byStatus['На проверке'] ?? 0),
-            'Завершённых заказов' => $byStatus['Завершена'] ?? 0,
-            'Отменённых заказов' => $byStatus['Отменена'] ?? 0,
-            'Средний рейтинг исполнителей' => $avg ? round($avg, 2) : '—',
-        ];
-
-        // популярные категории по завершённым заказам за период
-        $popular = Category::all()->map(function ($c) use ($from) {
-            $done = $c->orders->where('status', 'Завершена');
-            if ($from) {
-                $done = $done->where('created_at', '>=', $from);
-            }
-            return ['name' => $c->name, 'done' => $done->count()];
-        })->sortByDesc('done')->take(5)->values();
-
-        // заявки по месяцам (группируем в PHP — просто и работает везде)
-        $allOrders = Order::all();
-        if ($from) {
-            $allOrders = $allOrders->where('created_at', '>=', $from);
-        }
-        $months = $allOrders->groupBy(function ($o) {
-            return $o->created_at->format('Y-m');
-        })->map->count()->sortKeys();
-
-        $periods = self::PERIODS;
-        return view('admin.dashboard', compact('stats', 'popular', 'months', 'byStatus', 'period', 'periods'));
-    }
 
     // ---------- пользователи ----------
     public function users(Request $request)

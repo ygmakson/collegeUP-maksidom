@@ -3,7 +3,7 @@
 @php
     $role = auth()->user()->role;
     if ($role === 'admin') {
-        $menu = [['admin.dashboard', 'Статистика'], ['admin.users', 'Пользователи'], ['admin.executors', 'Модерация исполнителей'],
+        $menu = [['admin.users', 'Пользователи'], ['admin.executors', 'Модерация исполнителей'],
             ['admin.orders', 'Заявки'], ['admin.reviews', 'Отзывы'], ['admin.tickets', 'Обращения'], ['admin.contacts', 'Сообщения с сайта'],
             ['admin.categories', 'Категории'], ['admin.services', 'Виды услуг']];
     } elseif ($role === 'executor') {

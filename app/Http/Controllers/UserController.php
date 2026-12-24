@@ -106,7 +106,7 @@ class UserController extends Controller
             return redirect()->route('login');
         }
         if (auth()->user()->role == 'admin') {
-            return redirect()->route('admin.dashboard');
+            return redirect()->route('admin.users');
         }
         if (auth()->user()->role == 'executor') {
             return redirect()->route('executor.profile');
