@@ -221,6 +221,9 @@ class AdminController extends Controller
             abort(403);
         }
         $user = User::findOrFail($id);
+        if ($user->role != 'executor') {
+            abort(404);
+        }
         $user->moderation = 'Одобрен';
         $user->reject_reason = null;
         $user->save();
@@ -234,6 +237,9 @@ class AdminController extends Controller
             abort(403);
         }
         $user = User::findOrFail($id);
+        if ($user->role != 'executor') {
+            abort(404);
+        }
         $request->validate(['reason' => 'required|max:255']);
         $user->moderation = 'Отклонён';
         $user->reject_reason = $request->reason;
@@ -248,6 +254,9 @@ class AdminController extends Controller
             abort(403);
         }
         $user = User::findOrFail($id);
+        if ($user->role != 'executor') {
+            abort(404);
+        }
         $request->validate(['reason' => 'required|max:255']);
         $user->moderation = 'Заблокирован';
         $user->reject_reason = $request->reason;
@@ -262,6 +271,9 @@ class AdminController extends Controller
             abort(403);
         }
         $user = User::findOrFail($id);
+        if ($user->role != 'executor') {
+            abort(404);
+        }
         $user->moderation = 'Одобрен';
         $user->reject_reason = null;
         $user->save();
