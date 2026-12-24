@@ -109,7 +109,9 @@ class PageController extends Controller
         $executors = User::where('role', 'executor')->where('moderation', 'Одобрен')->where('is_blocked', false);
 
         if ($request->filled('category_id')) {
-            $executors->where('category_id', $request->category_id);
+            $executors->whereHas('executorServices.service.subcategory', function ($q) use ($request) {
+                $q->where('category_id', $request->category_id);
+            });
         }
         if ($request->filled('city')) {
             $executors->where('city', 'like', '%' . $request->city . '%');
