@@ -92,6 +92,7 @@ Route::post('/executor/orders/{id}/send', [WorkController::class, 'orderSend'])-
 
 // ---------- Администратор (/admin) ----------
 Route::get('/admin', [AdminController::class, 'users']); // /admin открывает список пользователей
+Route::get('/admin/stats', [AdminController::class, 'stats'])->name('admin.stats');
 
 Route::get('/admin/users', [AdminController::class, 'users'])->name('admin.users');
 Route::get('/admin/users/{id}', [AdminController::class, 'userShow'])->name('admin.users.show');
