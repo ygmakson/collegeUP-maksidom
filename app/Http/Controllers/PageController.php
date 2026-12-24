@@ -155,6 +155,7 @@ class PageController extends Controller
         ]);
 
         $contact = new Contact();
+        $contact->user_id = auth()->id();
         $contact->name = $request->name;
         $contact->email = $request->email;
         $contact->subject = $request->subject;
