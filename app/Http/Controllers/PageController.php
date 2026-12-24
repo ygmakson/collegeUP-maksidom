@@ -37,7 +37,11 @@ class PageController extends Controller
     // каталог видов услуг с фильтрами
     public function services(Request $request)
     {
-        $services = Service::where('is_active', true);
+        $services = Service::where('is_active', true)->whereHas('subcategory', function ($q) {
+            $q->where('is_active', true)->whereHas('category', function ($category) {
+                $category->where('is_active', true);
+            });
+        });
 
         if ($request->filled('q')) {
             $word = $request->q;
@@ -87,7 +91,7 @@ class PageController extends Controller
     public function service($id)
     {
         $service = Service::findOrFail($id);
-        if (!$service->is_active) {
+        if (!$service->is_active || !$service->subcategory->is_active || !$service->subcategory->category->is_active) {
             abort(404);
         }
         $offers = ExecutorService::where('service_id', $id)->orderBy('price')->get()->filter(function ($o) {
