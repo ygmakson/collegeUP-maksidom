@@ -30,6 +30,8 @@ class ExecutorController extends Controller
             abort(403);
         }
         $request->validate([
+            'fio' => ['required', 'max:255', 'regex:/^[\p{Cyrillic}\s\-]+$/u'],
+            'phone' => ['required', 'regex:/^[0-9]+$/', 'max:20'],
             'organization' => 'nullable|max:255',
             'city' => 'required|max:100',
             'category_id' => 'required|exists:categories,id',
@@ -39,6 +41,8 @@ class ExecutorController extends Controller
         ]);
 
         $user = auth()->user();
+        $user->fio = $request->fio;
+        $user->phone = $request->phone;
         $user->organization = $request->organization;
         $user->city = $request->city;
         $user->category_id = $request->category_id;
