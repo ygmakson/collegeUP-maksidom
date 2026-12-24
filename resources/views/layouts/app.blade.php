@@ -23,7 +23,11 @@
             <div class="d-flex gap-2">
                 @auth
                     <a class="btn btn-light btn-sm" href="{{ route('cabinet') }}">
-                        Личный кабинет @php $unread = \App\Models\Notice::where('user_id', auth()->id())->whereNull('read_at')->count(); @endphp@if($unread > 0)<span class="badge text-bg-danger">{{ $unread }}</span>@endif
+                        Личный кабинет
+                        @php $unread = \App\Models\Notice::where('user_id', auth()->id())->whereNull('read_at')->count(); @endphp
+                        @if($unread > 0)
+                            <span class="badge text-bg-danger">{{ $unread }}</span>
+                        @endif
                     </a>
                     <form method="post" action="{{ route('logout') }}">@csrf<button class="btn btn-outline-light btn-sm">Выйти</button></form>
                 @else
