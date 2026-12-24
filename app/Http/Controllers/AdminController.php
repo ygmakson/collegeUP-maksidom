@@ -76,7 +76,9 @@ class AdminController extends Controller
             ]);
         }
 
-        return view('admin.stats', compact('stats', 'popularCategories', 'monthlyOrders', 'period'));
+        $maxOrders = max(1, $monthlyOrders->max('count'));
+
+        return view('admin.stats', compact('stats', 'popularCategories', 'monthlyOrders', 'period', 'maxOrders'));
     }
 
     // ---------- пользователи ----------
