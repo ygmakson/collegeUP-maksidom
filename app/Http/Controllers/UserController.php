@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\Contact;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -119,7 +120,13 @@ class UserController extends Controller
         if (!auth()->check()) {
             return redirect()->route('login');
         }
-        return view('user.profile');
+        $user = auth()->user();
+        $contacts = Contact::where(function ($query) use ($user) {
+            $query->where('user_id', $user->id)
+                ->orWhere('email', $user->email);
+        })->latest()->paginate(5);
+
+        return view('user.profile', compact('contacts'));
     }
 
     public function profileUpdate(Request $request)

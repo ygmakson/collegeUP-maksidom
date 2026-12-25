@@ -51,7 +51,11 @@
     <div class="row g-3 mb-5">
         @forelse($orders as $o)
             <div class="col-md-6 col-lg-4">
-                <div class="card h-100 shadow-sm"><div class="card-body">
+                <div class="card h-100 shadow-sm">
+                    @if($firstPhoto = ((json_decode($o->photos ?? '[]', true) ?? [])[0] ?? null))
+                        <img src="{{ asset('storage/' . $firstPhoto) }}" class="card-img-top" style="height: 180px; object-fit: cover;" alt="Фото заявки">
+                    @endif
+                    <div class="card-body">
                     <span class="badge text-bg-light">{{ $o->category->name }}</span>
                     <h3 class="h6 mt-2">{{ $o->title }}</h3>
                     <div class="small text-muted">{{ $o->city }} · {{ $o->created_at->format('d.m.Y') }}</div>

@@ -16,4 +16,21 @@
     </div>
     <button class="btn btn-success">Сохранить</button>
 </div></form>
+<hr class="my-4">
+<h2 class="h5 mb-3">Мои сообщения с сайта</h2>
+@forelse($contacts as $contact)
+    <div class="card shadow-sm mb-2">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+                <b>{{ $contact->subject }}</b>
+                <span class="small text-muted">{{ $contact->created_at->format('d.m.Y H:i') }}</span>
+            </div>
+            <div class="small text-muted mb-2">{{ $contact->is_read ? 'Просмотрено администратором' : 'Ожидает просмотра' }}</div>
+            <div>{!! nl2br(e($contact->message)) !!}</div>
+        </div>
+    </div>
+@empty
+    <p class="text-muted">Вы ещё не отправляли сообщения через страницу «Контакты».</p>
+@endforelse
+{{ $contacts->links() }}
 @endsection

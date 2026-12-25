@@ -37,7 +37,15 @@ class PageController extends Controller
     // каталог видов услуг с фильтрами
     public function services(Request $request)
     {
-        $services = Service::where('is_active', true);
+        $services = Service::where('is_active', true)
+            ->whereHas('subcategory', function ($q) {
+                $q->where('is_active', true)->whereHas('category', function ($category) {
+                    $category->where('is_active', true);
+                });
+            })
+            ->whereHas('executorServices.user', function ($user) {
+                $user->where('moderation', 'Одобрен')->where('is_blocked', false);
+            });
 
         if ($request->filled('q')) {
             $word = $request->q;
@@ -71,6 +79,12 @@ class PageController extends Controller
         }
 
         $services = $services->orderBy('name')->paginate(9)->withQueryString();
+        $services->getCollection()->transform(function ($service) {
+            $offers = $service->executorServices->filter(fn ($offer) => $offer->user->moderation == 'Одобрен' && !$offer->user->is_blocked);
+            $service->setAttribute('available_offers', $offers);
+            $service->setAttribute('display_photo', optional($offers->whereNotNull('photo')->first())->photo);
+            return $service;
+        });
         $categories = Category::where('is_active', true)->get();
         $subcategories = Subcategory::where('is_active', true)->get();
 
@@ -81,7 +95,7 @@ class PageController extends Controller
     public function service($id)
     {
         $service = Service::findOrFail($id);
-        if (!$service->is_active) {
+        if (!$service->is_active || !$service->subcategory->is_active || !$service->subcategory->category->is_active) {
             abort(404);
         }
         $offers = ExecutorService::where('service_id', $id)->orderBy('price')->get()->filter(function ($o) {
@@ -95,7 +109,9 @@ class PageController extends Controller
         $executors = User::where('role', 'executor')->where('moderation', 'Одобрен')->where('is_blocked', false);
 
         if ($request->filled('category_id')) {
-            $executors->where('category_id', $request->category_id);
+            $executors->whereHas('executorServices.service.subcategory', function ($q) use ($request) {
+                $q->where('category_id', $request->category_id);
+            });
         }
         if ($request->filled('city')) {
             $executors->where('city', 'like', '%' . $request->city . '%');
@@ -103,9 +119,14 @@ class PageController extends Controller
         if ($request->filled('rating')) {
             $executors->whereRaw('(select avg(rating) from reviews where reviews.executor_id = users.id and reviews.is_hidden = 0) >= ?', [$request->rating]);
         }
-        if ($request->filled('max_price')) {
+        if ($request->filled('min_price') || $request->filled('max_price')) {
             $executors->whereHas('executorServices', function ($q) use ($request) {
-                $q->where('price', '<=', $request->max_price);
+                if ($request->filled('min_price')) {
+                    $q->where('price', '>=', $request->min_price);
+                }
+                if ($request->filled('max_price')) {
+                    $q->where('price', '<=', $request->max_price);
+                }
             });
         }
 
@@ -127,7 +148,11 @@ class PageController extends Controller
 
     public function how()
     {
-        return view('pages.how');
+        $blocks = [
+            ['Заказчик', 'success', [['👤','Регистрация','Выберите тип «Заказчик» и заполните форму.'],['📝','Заявка','Опишите работы, срок, бюджет, добавьте фото.'],['💬','Предложения','Исполнители присылают цену и сроки.'],['👷','Выбор','Примите одно из предложений.'],['📋','Этапы','Подтверждайте этапы или возвращайте на доработку.'],['✅','Приёмка','Подтвердите завершение заказа.'],['⭐','Отзыв','Оцените исполнителя от 1 до 5.']]],
+            ['Исполнитель', 'primary', [['👷','Регистрация','Выберите тип «Исполнитель», город и категорию.'],['💻','Профиль','Описание, контакты, фото, портфолио.'],['🛡','Модерация','Отправьте профиль на проверку администратору.'],['💼','Услуги','Добавьте услуги из справочника с ценой.'],['📨','Отклик','Отправляйте предложения по подходящим заявкам.'],['🔨','Этапы','Создавайте этапы и отправляйте на проверку.'],['📤','Сдача','Отправьте заказ на итоговую проверку.']]],
+        ];
+        return view('pages.how', compact('blocks'));
     }
 
     public function contacts()
@@ -145,6 +170,7 @@ class PageController extends Controller
         ]);
 
         $contact = new Contact();
+        $contact->user_id = auth()->id();
         $contact->name = $request->name;
         $contact->email = $request->email;
         $contact->subject = $request->subject;

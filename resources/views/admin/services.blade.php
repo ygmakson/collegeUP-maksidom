@@ -8,8 +8,11 @@
     @foreach($services as $s)
         <tr><td>{{ $s->name }}</td><td class="small">{{ $s->subcategory->category->name }} / {{ $s->subcategory->name }}</td>
             <td>@if($s->is_active)<span class="badge text-bg-success">Активен</span>@else<span class="badge text-bg-secondary">Неактивен</span>@endif</td>
-            <td class="text-nowrap"><a href="{{ route('admin.services.edit', $s) }}" class="btn btn-outline-secondary btn-sm">Изменить</a>
-                @include('partials.confirm', ['action' => route('admin.services.toggle', $s), 'label' => $s->is_active ? 'Деактивировать' : 'Активировать', 'class' => 'btn-outline-dark', 'text' => 'Изменить статус вида услуги?'])</td></tr>
+            <td class="text-nowrap">
+                <a href="{{ route('admin.services.edit', $s) }}" class="btn btn-outline-secondary btn-sm">Изменить</a>
+                @include('partials.confirm', ['action' => route('admin.services.toggle', $s), 'label' => $s->is_active ? 'Деактивировать' : 'Активировать', 'class' => 'btn-outline-dark', 'text' => 'Изменить статус вида услуги?'])
+                @include('partials.confirm', ['action' => route('admin.services.destroy', $s), 'method' => 'DELETE', 'label' => 'Удалить', 'class' => 'btn-outline-danger', 'text' => 'Удалить вид услуги навсегда? Все предложения исполнителей, созданные на его основе, также будут удалены.'])
+            </td></tr>
     @endforeach
 </table>
 {{ $services->links() }}

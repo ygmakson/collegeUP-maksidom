@@ -9,6 +9,7 @@ use App\Models\OrderHistory;
 use App\Models\Review;
 use App\Models\Stage;
 use App\Models\Subcategory;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -55,7 +56,8 @@ class OrderController extends Controller
         $categories = Category::where('is_active', true)->get();
         $subcategories = Subcategory::where('is_active', true)->get();
         $order = null;
-        return view('customer.order-form', compact('categories', 'subcategories', 'order'));
+        $formValues = fn ($f) => old($f, '');
+        return view('customer.order-form', compact('categories', 'subcategories', 'order', 'formValues'));
     }
 
     public function store(Request $request)
@@ -147,7 +149,8 @@ class OrderController extends Controller
         }
         $categories = Category::where('is_active', true)->get();
         $subcategories = Subcategory::where('is_active', true)->get();
-        return view('customer.order-form', compact('categories', 'subcategories', 'order'));
+        $formValues = fn ($f) => old($f, $order ? (in_array($f, ['start_date', 'end_date']) ? date('Y-m-d', strtotime($order->$f)) : $order->$f) : '');
+        return view('customer.order-form', compact('categories', 'subcategories', 'order', 'formValues'));
     }
 
     public function update(Request $request, $id)
@@ -182,11 +185,17 @@ class OrderController extends Controller
             return back()->withInput()->withErrors(['subcategory_id' => 'Подкатегория не относится к категории.']);
         }
 
-        $photos = json_decode($order->photos ?? '[]', true);
-        if ($request->remove) {   // удаление отмеченных фото
+        $photos = json_decode($order->photos ?? '[]', true) ?: [];
+        $request->validate([
+            'remove' => 'nullable|array',
+            'remove.*' => 'string',
+        ]);
+        if ($request->remove) {
             foreach ($request->remove as $path) {
-                $photos = array_values(array_diff($photos, [$path]));
-                Storage::disk('public')->delete($path);
+                if (in_array($path, $photos, true)) {
+                    $photos = array_values(array_diff($photos, [$path]));
+                    Storage::disk('public')->delete($path);
+                }
             }
         }
         if ($request->hasFile('photos')) {
@@ -221,6 +230,9 @@ class OrderController extends Controller
         if ($order->customer_id != auth()->id() || $order->status != 'Открыта') {
             abort(403);
         }
+        if (!Offer::where('order_id', $order->id)->where('status', 'Ожидает рассмотрения')->exists()) {
+            return back()->withErrors(['offer' => 'Сначала дождитесь хотя бы одного предложения.']);
+        }
         self::setStatus($order, 'Выбор исполнителя');
         return back()->with('success', 'Заявка переведена в статус «Выбор исполнителя».');
     }
@@ -239,7 +251,6 @@ class OrderController extends Controller
         foreach ($waiting as $offer) {
             $offer->status = 'Отклонено';
             $offer->save();
-            NoticeController::send($offer->user_id, 'Заявка «' . $order->title . '» отменена заказчиком.');
         }
         self::setStatus($order, 'Отменена', 'Отменена заказчиком');
         return redirect()->route('orders.index')->with('success', 'Заявка отменена.');
@@ -263,12 +274,14 @@ class OrderController extends Controller
             if (!in_array($order->status, ['Открыта', 'Выбор исполнителя']) || $order->is_blocked || $offer->status != 'Ожидает рассмотрения') {
                 return false;
             }
+            if (!User::where('id', $offer->user_id)->where('role', 'executor')->where('moderation', 'Одобрен')->where('is_blocked', false)->exists()) {
+                return false;
+            }
             // остальные предложения отклоняем
             $others = Offer::where('order_id', $order->id)->where('id', '!=', $offer->id)->where('status', 'Ожидает рассмотрения')->get();
             foreach ($others as $other) {
                 $other->status = 'Отклонено';
                 $other->save();
-                NoticeController::send($other->user_id, 'Ваше предложение по заявке «' . $order->title . '» отклонено.');
             }
 
             $offer->status = 'Принято';
@@ -277,7 +290,6 @@ class OrderController extends Controller
             $order->executor_id = $offer->user_id;
             $order->price = $offer->price;
             self::setStatus($order, 'В работе', 'Принято предложение исполнителя');
-            NoticeController::send($offer->user_id, 'Ваше предложение по заявке «' . $order->title . '» принято!', route('work.show', $order->id));
             return true;
         });
 
@@ -301,7 +313,6 @@ class OrderController extends Controller
         $stage->status = 'Выполнен';
         $stage->real_date = now();
         $stage->save();
-        NoticeController::send($order->executor_id, 'Этап «' . $stage->title . '» подтверждён.', route('work.show', $order->id));
         return back()->with('success', 'Этап подтверждён.');
     }
 
@@ -319,7 +330,6 @@ class OrderController extends Controller
         $stage->status = 'На доработке';
         $stage->rework_reason = $request->reason;
         $stage->save();
-        NoticeController::send($order->executor_id, 'Этап «' . $stage->title . '» возвращён на доработку: ' . $request->reason, route('work.show', $order->id));
         return back()->with('success', 'Этап возвращён на доработку.');
     }
 
@@ -334,7 +344,6 @@ class OrderController extends Controller
             abort(403);
         }
         self::setStatus($order, 'Завершена', 'Заказчик подтвердил завершение');
-        NoticeController::send($order->executor_id, 'Заказ «' . $order->title . '» завершён.', route('work.show', $order->id));
         return back()->with('success', 'Заказ завершён. Можно оставить отзыв.');
     }
 
@@ -349,7 +358,6 @@ class OrderController extends Controller
         }
         $request->validate(['reason' => 'required|max:500'], ['reason.required' => 'Укажите причину.']);
         self::setStatus($order, 'В работе', 'Возврат на доработку: ' . $request->reason);
-        NoticeController::send($order->executor_id, 'Заказ «' . $order->title . '» возвращён на доработку: ' . $request->reason, route('work.show', $order->id));
         return back()->with('success', 'Заказ возвращён исполнителю.');
     }
 
@@ -379,7 +387,6 @@ class OrderController extends Controller
         $review->comment = $request->comment;
         $review->save();
 
-        NoticeController::send($order->executor_id, 'Вы получили новый отзыв.', route('executor.reviews'));
         return back()->with('success', 'Спасибо за отзыв!');
     }
 }

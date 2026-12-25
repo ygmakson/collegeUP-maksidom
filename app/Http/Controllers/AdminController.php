@@ -16,6 +16,7 @@ class AdminController extends Controller
 {
     const TICKET_STATUSES = ['Новое', 'В обработке', 'Ожидает ответа пользователя', 'Решено', 'Закрыто'];
 
+
     // ---------- пользователи ----------
     public function users(Request $request)
     {
@@ -104,7 +105,6 @@ class AdminController extends Controller
         $user->is_blocked = true;
         $user->block_reason = $request->reason;
         $user->save();
-        NoticeController::send($user->id, 'Ваш аккаунт заблокирован. Причина: ' . $request->reason);
         return back()->with('success', 'Пользователь заблокирован.');
     }
 
@@ -114,10 +114,12 @@ class AdminController extends Controller
             abort(403);
         }
         $user = User::findOrFail($id);
+        if ($user->role == 'admin') {
+            abort(403);
+        }
         $user->is_blocked = false;
         $user->block_reason = null;
         $user->save();
-        NoticeController::send($user->id, 'Ваш аккаунт разблокирован.');
         return back()->with('success', 'Пользователь разблокирован.');
     }
 
@@ -156,10 +158,12 @@ class AdminController extends Controller
             abort(403);
         }
         $user = User::findOrFail($id);
+        if ($user->role != 'executor') {
+            abort(404);
+        }
         $user->moderation = 'Одобрен';
         $user->reject_reason = null;
         $user->save();
-        NoticeController::send($user->id, 'Ваш профиль одобрен. Можно отправлять предложения!', route('executor.profile'));
         return back()->with('success', 'Профиль одобрен.');
     }
 
@@ -169,11 +173,13 @@ class AdminController extends Controller
             abort(403);
         }
         $user = User::findOrFail($id);
+        if ($user->role != 'executor') {
+            abort(404);
+        }
         $request->validate(['reason' => 'required|max:255']);
         $user->moderation = 'Отклонён';
         $user->reject_reason = $request->reason;
         $user->save();
-        NoticeController::send($user->id, 'Профиль отклонён: ' . $request->reason . '. Исправьте и отправьте повторно.', route('executor.profile'));
         return back()->with('success', 'Профиль отклонён.');
     }
 
@@ -183,11 +189,13 @@ class AdminController extends Controller
             abort(403);
         }
         $user = User::findOrFail($id);
+        if ($user->role != 'executor') {
+            abort(404);
+        }
         $request->validate(['reason' => 'required|max:255']);
         $user->moderation = 'Заблокирован';
         $user->reject_reason = $request->reason;
         $user->save();
-        NoticeController::send($user->id, 'Ваша деятельность приостановлена: ' . $request->reason, route('executor.profile'));
         return back()->with('success', 'Деятельность приостановлена.');
     }
 
@@ -197,10 +205,12 @@ class AdminController extends Controller
             abort(403);
         }
         $user = User::findOrFail($id);
+        if ($user->role != 'executor') {
+            abort(404);
+        }
         $user->moderation = 'Одобрен';
         $user->reject_reason = null;
         $user->save();
-        NoticeController::send($user->id, 'Ваша деятельность возобновлена.', route('executor.profile'));
         return back()->with('success', 'Деятельность возобновлена.');
     }
 
@@ -257,7 +267,6 @@ class AdminController extends Controller
         $order->is_blocked = true;
         $order->block_reason = $request->reason;
         $order->save();
-        NoticeController::send($order->customer_id, 'Заявка «' . $order->title . '» заблокирована: ' . $request->reason, route('orders.show', $order->id));
         return back()->with('success', 'Заявка заблокирована.');
     }
 
@@ -270,7 +279,6 @@ class AdminController extends Controller
         $order->is_blocked = false;
         $order->block_reason = null;
         $order->save();
-        NoticeController::send($order->customer_id, 'Заявка «' . $order->title . '» разблокирована.', route('orders.show', $order->id));
         return back()->with('success', 'Заявка разблокирована.');
     }
 
@@ -308,7 +316,6 @@ class AdminController extends Controller
         $review->is_hidden = true;
         $review->hidden_reason = $request->reason;
         $review->save();
-        NoticeController::send($review->customer_id, 'Ваш отзыв скрыт модератором: ' . $request->reason);
         return back()->with('success', 'Отзыв скрыт.');
     }
 
@@ -366,12 +373,10 @@ class AdminController extends Controller
             $message->is_admin = true;
             $message->body = $request->body;
             $message->save();
-            NoticeController::send($ticket->user_id, 'Ответ администратора по обращению «' . $ticket->subject . '».', route('tickets.show', $ticket->id));
         }
         if ($request->status != $ticket->status) {
             $ticket->status = $request->status;
             $ticket->save();
-            NoticeController::send($ticket->user_id, 'Статус обращения «' . $ticket->subject . '»: ' . $request->status, route('tickets.show', $ticket->id));
         }
         return back()->with('success', 'Сохранено.');
     }

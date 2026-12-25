@@ -30,15 +30,19 @@ class ExecutorController extends Controller
             abort(403);
         }
         $request->validate([
+            'fio' => ['required', 'max:255', 'regex:/^[\p{Cyrillic}\s\-]+$/u'],
+            'phone' => ['required', 'regex:/^[0-9]+$/', 'max:20'],
             'organization' => 'nullable|max:255',
             'city' => 'required|max:100',
-            'category_id' => 'required|exists:categories,id',
+            'category_id' => 'required|exists:categories,id,is_active,1',
             'description' => 'required|max:3000',
             'contacts' => 'required|max:1000',
             'photo' => 'nullable|' . self::IMG,
         ]);
 
         $user = auth()->user();
+        $user->fio = $request->fio;
+        $user->phone = $request->phone;
         $user->organization = $request->organization;
         $user->city = $request->city;
         $user->category_id = $request->category_id;
@@ -70,7 +74,6 @@ class ExecutorController extends Controller
         $user->moderation = 'На модерации';
         $user->reject_reason = null;
         $user->save();
-        NoticeController::sendAdmins('Исполнитель ' . $user->fio . ' отправил профиль на модерацию.', route('admin.executors.show', $user->id));
         return back()->with('success', 'Профиль отправлен на модерацию.');
     }
 
@@ -122,7 +125,11 @@ class ExecutorController extends Controller
             abort(403);
         }
         $item = null;
-        $list = Service::where('is_active', true)->orderBy('name')->get();
+        $list = Service::where('is_active', true)->whereHas('subcategory', function ($q) {
+            $q->where('is_active', true)->whereHas('category', function ($category) {
+                $category->where('is_active', true);
+            });
+        })->orderBy('name')->get();
         $units = self::UNITS;
         return view('executor.service-form', compact('item', 'list', 'units'));
     }
@@ -139,6 +146,10 @@ class ExecutorController extends Controller
             'unit' => 'required|max:50',
             'photo' => 'nullable|' . self::IMG,
         ]);
+        $service = Service::with('subcategory.category')->findOrFail($request->service_id);
+        if (!$service->subcategory->is_active || !$service->subcategory->category->is_active) {
+            return back()->withInput()->withErrors(['service_id' => 'Этот вид услуги сейчас недоступен.']);
+        }
         if (ExecutorService::where('user_id', auth()->id())->where('service_id', $request->service_id)->exists()) {
             return back()->withInput()->withErrors(['service_id' => 'Эта услуга у вас уже добавлена.']);
         }
@@ -165,7 +176,11 @@ class ExecutorController extends Controller
         if ($item->user_id != auth()->id()) {
             abort(403);
         }
-        $list = Service::where('is_active', true)->orderBy('name')->get();
+        $list = Service::where('is_active', true)->whereHas('subcategory', function ($q) {
+            $q->where('is_active', true)->whereHas('category', function ($category) {
+                $category->where('is_active', true);
+            });
+        })->orderBy('name')->get();
         $units = self::UNITS;
         return view('executor.service-form', compact('item', 'list', 'units'));
     }

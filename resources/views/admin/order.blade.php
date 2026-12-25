@@ -18,6 +18,15 @@
     <b>Сроки:</b> {{ date('d.m.Y', strtotime($order->start_date)) }} – {{ date('d.m.Y', strtotime($order->end_date)) }}<br>
     <b>Бюджет:</b> {{ number_format($order->budget_min, 0, ',', ' ') }}–{{ number_format($order->budget_max, 0, ',', ' ') }} ₽ @if($order->price)· <b>Цена:</b> {{ number_format($order->price, 2, ',', ' ') }} ₽@endif
     <hr>{!! nl2br(e($order->description)) !!}
+    @if($photos = (json_decode($order->photos ?? '[]', true) ?? []))
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            @foreach($photos as $photo)
+                <a href="{{ asset('storage/' . $photo) }}" target="_blank" rel="noopener">
+                    <img src="{{ asset('storage/' . $photo) }}" height="90" class="rounded" alt="Фото заявки">
+                </a>
+            @endforeach
+        </div>
+    @endif
 </div></div>
 <h2 class="h5">Предложения</h2>
 <ul>@forelse($order->offers as $o)<li>{{ $o->user->fio }} — {{ number_format($o->price, 0, ',', ' ') }} ₽, {{ $o->days }} дн. @include('partials.badge', ['text' => $o->status])</li>@empty<li class="text-muted">Нет</li>@endforelse</ul>
